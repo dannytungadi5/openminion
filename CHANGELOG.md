@@ -1,11 +1,50 @@
 # OpenMinion Changelog
 
 Status: active
-Last updated: 2026-12-04
+Last updated: 2026-12-09
 
 This file tracks package-facing release notes for `openminion`.
 
 ## Unreleased
+
+- Documented how `runtime.mcp_publish` selects tools: an omitted or empty
+  `include_tools` behaves like `["*"]` and publishes every eligible runtime
+  tool, `exclude_tools` wins over `include_tools`, and nothing is published
+  while `enabled` is false. Publication behavior and defaults are unchanged
+  (Refs #1005).
+
+- A turn cancelled through its `cancel_event` now raises `TurnCancelledError`
+  (a `RuntimeError` subclass, so existing `except RuntimeError` handlers keep
+  working) carrying the `session_id` and `thread_id` the gateway resolved for
+  that admission. Both are `None` when cancellation arrives before routing, and
+  earlier messages or concurrent traffic in the session never supply the
+  identity. This covers the direct `Agent.run` / `run_turn` path that polls
+  `cancel_event`; cancellation raised through `raise_if_cancelled` inside nested
+  work and the managed runtime-manager turn path still surface as
+  `asyncio.CancelledError` and are unchanged (Refs #952).
+
+- A turn that exceeds its deadline now raises `TurnTimeoutError` carrying the
+  `session_id` and `thread_id` the gateway routing owner resolved for that
+  admission. Both are `None` when the deadline elapsed before routing, and
+  earlier messages or concurrent traffic in the session never supply the
+  identity. `TurnTimeoutError` remains a `RuntimeError` subclass, so existing
+  handlers keep working (Refs #943).
+
+## Current package line - 2026-12-09
+
+- Task schedule, watch, and memory-consolidation confirmations distinguish
+  ready, unavailable, and paused dispatch states before creating jobs.
+
+- Identity startup and profile edits keep atomic YAML synchronization,
+  file-scoped upserts, inherited profile refresh, and generated-lock integrity.
+
+- MCP tool publication preserves exact scope, destructive posture, and
+  idempotency, with standard annotations for outward consumers.
+
+- The `--demo` help text and the getting-started guide now describe what the
+  flag does: on a bare `openminion` launch it skips the setup checks and starts
+  the interactive session; subcommands such as `run` ignore it and keep the
+  configured provider. Runtime behaviour is unchanged (Refs #968).
 
 - `build_timeline()` in `openminion.cli.presentation.session_timeline` now
   projects canonical durable `approval.requested` and `approval.resolved` events
@@ -59,24 +98,7 @@ This file tracks package-facing release notes for `openminion`.
   new thread; pending-approval and replay handling on the resumed thread are
   unchanged (Refs #941).
 
-- A turn cancelled through its `cancel_event` now raises `TurnCancelledError`
-  (a `RuntimeError` subclass, so existing `except RuntimeError` handlers keep
-  working) carrying the `session_id` and `thread_id` the gateway resolved for
-  that admission. Both are `None` when cancellation arrives before routing, and
-  earlier messages or concurrent traffic in the session never supply the
-  identity. This covers the direct `Agent.run` / `run_turn` path that polls
-  `cancel_event`; cancellation raised through `raise_if_cancelled` inside nested
-  work and the managed runtime-manager turn path still surface as
-  `asyncio.CancelledError` and are unchanged (Refs #952).
-
-- A turn that exceeds its deadline now raises `TurnTimeoutError` carrying the
-  `session_id` and `thread_id` the gateway routing owner resolved for that
-  admission. Both are `None` when the deadline elapsed before routing, and
-  earlier messages or concurrent traffic in the session never supply the
-  identity. `TurnTimeoutError` remains a `RuntimeError` subclass, so existing
-  handlers keep working (Refs #943).
-
-## Current package line - 2026-12-02
+## 0.1.25 - 2026-12-02
 
 - The runtime manager kill switch persists typed `intervention_issued` records
   through the existing controlplane `cp_audit_events` store via a durable
